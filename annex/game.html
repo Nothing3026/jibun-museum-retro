@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>煤眼 ―眼が、航路を焼く―｜私設 自分博物館・ゲームコーナー</title>
+<meta name="description" content="真っ黒な煤に宿る大きな目で、悪も善もただ静かに見ている。家族や仲間を守るためなら、眼が航路を焼く。">
+<style>
+:root{
+  --ink:#e8f6fb; --dim:#9dc4d2; --aqua:#7fe3ff; --gold:#ffd98a;
+  --panel:rgba(5,20,32,.86); --line:rgba(191,233,245,.16);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:#020a12;
+  background-image:radial-gradient(1200px 600px at 50% -10%, rgba(60,140,190,.28), transparent 60%),
+    radial-gradient(900px 500px at 50% 110%, rgba(120,80,200,.16), transparent 60%);
+  color:var(--ink);
+  font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
+  min-height:100dvh;
+}
+.wrap{max-width:560px;margin:0 auto;padding:1rem 1rem calc(6rem + env(safe-area-inset-bottom));}
+.top{margin:0.4rem 0 0.9rem;text-align:center}
+.eyebrow{font-size:.68rem;letter-spacing:.34em;color:var(--aqua);margin:0 0 .4rem}
+h1{font-size:1.35rem;font-weight:600;margin:0 0 .3rem;letter-spacing:.06em}
+h1 .sub{display:block;font-size:.72rem;color:var(--dim);letter-spacing:.22em;margin-top:.35rem}
+.intro{font-size:.86rem;line-height:1.9;color:#d9ebf2;margin:.6rem 0 0}
+.intro em{color:var(--gold);font-style:normal}
+.hud{
+  display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;
+  font-size:.8rem;letter-spacing:.12em;color:var(--dim);
+  border:1px solid var(--line);background:var(--panel);
+  padding:.55rem .8rem;margin:0 0 .7rem;
+}
+.hud b{color:var(--ink);font-weight:700}
+.hud .best{color:var(--gold)}
+.stage{
+  position:relative;border:1px solid var(--line);background:rgba(2,10,18,.72);
+  box-shadow:0 24px 60px -34px #000;
+  touch-action:none;
+}
+canvas{display:block;width:100%;height:auto}
+.overlay{
+  position:absolute;inset:0;display:grid;place-items:center;text-align:center;
+  background:rgba(2,10,18,.72);padding:1.2rem;
+}
+.overlay[hidden]{display:none}
+.overlay h2{font-size:1.15rem;margin:0 0 .5rem;font-weight:600}
+.overlay p{font-size:.85rem;line-height:1.9;color:#d9ebf2;margin:0 0 .9rem}
+.overlay .big{font-size:1.5rem;color:var(--gold);letter-spacing:.1em}
+.btn{
+  display:inline-block;background:none;border:1px solid rgba(200,245,255,.6);
+  color:var(--ink);font-family:inherit;font-size:.85rem;letter-spacing:.18em;
+  padding:.75em 1.6em;cursor:pointer;
+}
+.btn:focus-visible{outline:2px solid var(--aqua);outline-offset:3px}
+.hint{font-size:.75rem;line-height:1.8;color:var(--dim);text-align:center;margin:.8rem 0 0}
+.back{display:block;text-align:center;margin-top:1.1rem;color:var(--aqua);font-size:.8rem;letter-spacing:.14em;text-decoration:none}
+.back:focus-visible{outline:2px solid var(--aqua);outline-offset:3px}
+
+/* 展示物ガチャ */
+.gacha{
+  margin-top:2.2rem;border:1px solid var(--line);background:var(--panel);
+  padding:1.1rem 1rem 1.2rem;text-align:center;
+}
+.gacha h2{font-size:1.05rem;font-weight:600;margin:0 0 .3rem;letter-spacing:.08em}
+.gacha .g-sub{font-size:.75rem;color:var(--dim);letter-spacing:.14em;margin:0 0 1rem}
+.machine{
+  width:150px;height:150px;margin:0 auto 1rem;border-radius:50%;
+  border:1px solid rgba(200,245,255,.35);
+  background:radial-gradient(circle at 35% 30%, rgba(160,230,255,.35), rgba(10,40,60,.9) 65%);
+  display:grid;place-items:center;font-size:3rem;line-height:1;
+  box-shadow:inset 0 -18px 34px rgba(0,0,0,.55), 0 18px 40px -22px #000;
+}
+.machine.spin{animation:gshake .12s linear 6}
+@keyframes gshake{0%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}100%{transform:rotate(0)}}
+.g-result{margin:1rem auto 0;max-width:300px}
+.g-result[hidden]{display:none}
+.g-result img{width:100%;height:auto;display:block;border:1px solid var(--line);box-shadow:0 18px 40px -20px #000}
+.g-result .g-no{font-size:.68rem;letter-spacing:.28em;color:var(--aqua);margin:.7rem 0 .2rem}
+.g-result .g-title{font-size:1rem;margin:0}
+.g-result .g-new{color:var(--gold);font-size:.78rem;letter-spacing:.2em;margin:.35rem 0 0}
+.g-result .g-dup{color:var(--dim);font-size:.78rem;letter-spacing:.14em;margin:.35rem 0 0}
+.g-count{font-size:.78rem;color:var(--dim);letter-spacing:.12em;margin:.9rem 0 0}
+.collection{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin-top:.7rem;
+}
+.collection .cell{border:1px solid var(--line);padding:.35rem;background:rgba(2,10,18,.55)}
+.collection .cell img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block}
+.collection .cell.locked img{filter:brightness(0) opacity(.35)}
+.collection .cell .c-no{font-size:.6rem;letter-spacing:.18em;color:var(--dim);margin:.3rem 0 0}
+.collection .cell .c-x{font-size:.68rem;color:var(--gold);margin:.1rem 0 0}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">私設 自分博物館 ─ ゲームコーナー</p>
+    <h1>煤眼<span class="sub">― 眼が、航路を焼く ―</span></h1>
+    <p class="intro">真っ黒な煤に宿る大きな目で、悪も善もただ静かに見ている。<br>
+    煤を動かして、忍び寄る<em>わるいもの</em>を眼の光で焼く。<br>
+    家族や仲間を守るためなら、眼は無言で狙いを定める。</p>
+  </header>
+
+  <div class="hud" role="status">
+    <span>スコア <b id="score">0</b></span>
+    <span>ウェーブ <b id="wave">1</b></span>
+    <span class="best">ベスト <b id="best">0</b></span>
+  </div>
+
+  <div class="stage">
+    <canvas id="cv" width="520" height="640" aria-label="煤シューティングの画面"></canvas>
+    <div class="overlay" id="ov-start">
+      <div>
+        <h2>煤は、ただ見ている</h2>
+        <p>指で煤を動かすだけ。眼の光は勝手に出る。<br>
+        わるいものに触れられたら、眼が閉じる。</p>
+        <button class="btn" id="btn-start" type="button">はじめる</button>
+      </div>
+    </div>
+    <div class="overlay" id="ov-over" hidden>
+      <div>
+        <h2 class="big">眼が、閉じた</h2>
+        <p>スコア <b id="final">0</b> ／ ウェーブ <span id="final-wave">1</span><br>
+        <span id="newbest" hidden>ベスト更新！</span></p>
+        <button class="btn" id="btn-again" type="button">もう一度見る</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="hint">操作：指やマウスで煤を動かす（タップでもOK）<br>
+  光は自動で出る。わるいものが底まで来る前に焼こう。</p>
+
+  <section class="gacha" aria-labelledby="gacha-h">
+    <h2 id="gacha-h">展示物ガチャ</h2>
+    <p class="g-sub">全4種／1回 無料（館長の気まぐれ）</p>
+    <div class="machine" id="gmachine" aria-hidden="true">🔮</div>
+    <button type="button" class="btn" id="gspin">ガチャを回す</button>
+    <div class="g-result" id="gresult" hidden>
+      <img id="gimg" src="" alt="">
+      <p class="g-no" id="gno"></p>
+      <p class="g-title" id="gtitle"></p>
+      <p class="g-new" id="gnew" hidden>NEW！ 初収蔵</p>
+      <p class="g-dup" id="gdup" hidden></p>
+    </div>
+    <p class="g-count" id="gcount"></p>
+    <div class="collection" id="gcollection"></div>
+  </section>
+  <a class="back" href="../index.html">← 本館に戻る</a>
+</div>
+
+<script>
+(function(){
+  var cv=document.getElementById('cv');
+  var ctx=cv.getContext('2d');
+  var W=cv.width, H=cv.height;
+  var scoreEl=document.getElementById('score');
+  var waveEl=document.getElementById('wave');
+  var bestEl=document.getElementById('best');
+  var ovStart=document.getElementById('ov-start');
+  var ovOver=document.getElementById('ov-over');
+  var finalEl=document.getElementById('final');
+  var finalWaveEl=document.getElementById('final-wave');
+  var newbestEl=document.getElementById('newbest');
+
+  if(!ctx){
+    ovStart.querySelector('p').textContent='この端末では遊べません。';
+    return;
+  }
+
+  var BEST_KEY='museum-susugan-best';
+  var best=0;
+  try{ best=parseInt(localStorage.getItem(BEST_KEY)||'0',10)||0; }catch(e){}
+  bestEl.textContent=best;
+
+  var player={x:W/2, y:H-90, r:26, tx:W/2, ty:H-90};
+  var beams=[], foes=[], motes=[];
+  var score=0, wave=1, kills=0, running=false, raf=0, last=0, spawnT=0, fireT=0;
+  var over=false;
+
+  function rand(a,b){ return a+Math.random()*(b-a); }
+  function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+
+  function reset(){
+    beams=[]; foes=[]; motes=[];
+    score=0; wave=1; kills=0; over=false;
+    player.x=W/2; player.y=H-90; player.tx=W/2; player.ty=H-90;
+    scoreEl.textContent='0'; waveEl.textContent='1';
+    spawnT=0; fireT=0;
+  }
+
+  function spawnFoe(){
+    var r=rand(12,22);
+    foes.push({
+      x:rand(r+6, W-r-6), y:-r-8, r:r,
+      vy:rand(42,70)+wave*7, vx:rand(-18,18),
+      wob:rand(0,Math.PI*2), wobSp:rand(.8,1.6),
+      hue:Math.random()<.75
+    });
+  }
+
+  function spawnMote(){
+    motes.push({x:rand(0,W), y:rand(0,H), r:rand(.8,2.2), vy:rand(6,18), a:rand(.15,.5)});
+  }
+  for(var i=0;i<40;i++) spawnMote();
+
+  function fire(){
+    beams.push({x:player.x-11, y:player.y-18, vy:-420});
+    beams.push({x:player.x+11, y:player.y-18, vy:-420});
+  }
+
+  function drawSusu(x,y,r,blink){
+    // 煤のからだ：黒いフード
+    ctx.save();
+    ctx.translate(x,y);
+    var g=ctx.createRadialGradient(0,-r*.2,r*.1, 0,0,r*1.25);
+    g.addColorStop(0,'#1a1a22'); g.addColorStop(.75,'#050508'); g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g;
+    ctx.beginPath();
+    ctx.moveTo(0,-r*1.35);
+    ctx.quadraticCurveTo(r*1.05,-r*.9, r*.95, r*.55);
+    ctx.quadraticCurveTo(r*.6, r*1.05, 0, r*.95);
+    ctx.quadraticCurveTo(-r*.6, r*1.05, -r*.95, r*.55);
+    ctx.quadraticCurveTo(-r*1.05,-r*.9, 0,-r*1.35);
+    ctx.fill();
+    // 光る目
+    var eyeY=-r*.28, eyeDX=r*.34, eyeR=r*.22;
+    ctx.shadowBlur=16; ctx.shadowColor='#bfe9ff';
+    ctx.fillStyle='#dff6ff';
+    if(blink){
+      ctx.fillRect(-eyeDX-eyeR, eyeY-1.5, eyeR*2, 3);
+      ctx.fillRect( eyeDX-eyeR, eyeY-1.5, eyeR*2, 3);
+    }else{
+      ctx.beginPath(); ctx.arc(-eyeDX, eyeY, eyeR, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc( eyeDX, eyeY, eyeR, 0, Math.PI*2); ctx.fill();
+      ctx.shadowBlur=0;
+      ctx.fillStyle='#0a2a3a';
+      ctx.beginPath(); ctx.arc(-eyeDX, eyeY, eyeR*.42, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc( eyeDX, eyeY, eyeR*.42, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawFoe(f){
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.fillStyle=f.hue ? '#2a0a1e' : '#0a1420';
+    ctx.strokeStyle=f.hue ? 'rgba(255,90,140,.75)' : 'rgba(140,190,255,.6)';
+    ctx.lineWidth=1.5;
+    ctx.beginPath();
+    for(var k=0;k<8;k++){
+      var a=k/8*Math.PI*2 + f.wob*.2;
+      var rr=k%2 ? f.r*.62 : f.r;
+      ctx[k?'lineTo':'moveTo'](Math.cos(a)*rr, Math.sin(a)*rr);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle=f.hue ? '#ff5a8c' : '#9fd0ff';
+    ctx.shadowBlur=10; ctx.shadowColor=ctx.fillStyle;
+    ctx.beginPath(); ctx.arc(0,0,f.r*.26,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  function step(now){
+    if(!running) return;
+    var dt=Math.min(.05,(now-last)/1000); last=now;
+
+    player.x += (player.tx-player.x)*Math.min(1,dt*14);
+    player.y += (player.ty-player.y)*Math.min(1,dt*14);
+    player.x=clamp(player.x, 30, W-30);
+    player.y=clamp(player.y, H*0.45, H-60);
+
+    fireT+=dt;
+    if(fireT>.22){ fireT=0; fire(); }
+
+    spawnT+=dt;
+    var interval=Math.max(.55, 1.15-wave*.08);
+    if(spawnT>interval){ spawnT=0; spawnFoe(); }
+
+    for(var i=beams.length-1;i>=0;i--){
+      beams[i].y+=beams[i].vy*dt;
+      if(beams[i].y<-20) beams.splice(i,1);
+    }
+    for(var j=foes.length-1;j>=0;j--){
+      var f=foes[j];
+      f.wob+=f.wobSp*dt;
+      f.x+=f.vx*dt + Math.sin(f.wob)*14*dt;
+      f.y+=f.vy*dt;
+      if(f.y>H+30){ gameOver(); return; }
+      var dx=f.x-player.x, dy=f.y-player.y;
+      if(dx*dx+dy*dy < (f.r+player.r*.8)*(f.r+player.r*.8)){ gameOver(); return; }
+      for(var k=beams.length-1;k>=0;k--){
+        var b=beams[k];
+        var bx=b.x-f.x, by=b.y-f.y;
+        if(bx*bx+by*by < (f.r+6)*(f.r+6)){
+          beams.splice(k,1);
+          foes.splice(j,1);
+          score+=10; kills++;
+          if(kills%12===0){ wave++; waveEl.textContent=wave; }
+          scoreEl.textContent=score;
+          break;
+        }
+      }
+    }
+    for(var m=0;m<motes.length;m++){
+      motes[m].y+=motes[m].vy*dt;
+      if(motes[m].y>H){ motes[m].y=-4; motes[m].x=rand(0,W); }
+    }
+
+    // 描画
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#04121e';
+    ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#bfe9ff';
+    for(var n=0;n<motes.length;n++){
+      ctx.globalAlpha=motes[n].a;
+      ctx.beginPath(); ctx.arc(motes[n].x, motes[n].y, motes[n].r, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    for(var p=0;p<beams.length;p++){
+      var bm=beams[p];
+      var grad=ctx.createLinearGradient(bm.x, bm.y, bm.x, bm.y+34);
+      grad.addColorStop(0,'rgba(190,240,255,0)');
+      grad.addColorStop(1,'rgba(190,240,255,.95)');
+      ctx.strokeStyle=grad; ctx.lineWidth=4; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(bm.x, bm.y); ctx.lineTo(bm.x, bm.y+34); ctx.stroke();
+    }
+    for(var q=0;q<foes.length;q++) drawFoe(foes[q]);
+    var blink=(Math.floor(now/2400)%2===0) && (now%2400)<140;
+    drawSusu(player.x, player.y, player.r, blink);
+
+    raf=requestAnimationFrame(step);
+  }
+
+  function gameOver(){
+    if(over) return;
+    over=true; running=false;
+    cancelAnimationFrame(raf);
+    finalEl.textContent=score;
+    finalWaveEl.textContent=wave;
+    var nb=false;
+    if(score>best){
+      best=score; nb=true;
+      try{ localStorage.setItem(BEST_KEY, String(best)); }catch(e){}
+      bestEl.textContent=best;
+    }
+    newbestEl.hidden=!nb;
+    ovOver.hidden=false;
+  }
+
+  function start(){
+    reset();
+    ovStart.hidden=true;
+    ovOver.hidden=true;
+    running=true;
+    last=performance.now();
+    raf=requestAnimationFrame(step);
+  }
+
+  function pointer(e){
+    var rect=cv.getBoundingClientRect();
+    var cx=(e.clientX-rect.left)*(W/rect.width);
+    var cy=(e.clientY-rect.top)*(H/rect.height);
+    player.tx=clamp(cx, 30, W-30);
+    player.ty=clamp(cy, H*0.45, H-60);
+  }
+  cv.addEventListener('pointermove', function(e){ if(running) pointer(e); });
+  cv.addEventListener('pointerdown', function(e){
+    e.preventDefault();
+    if(running) pointer(e);
+  });
+
+  document.getElementById('btn-start').addEventListener('click', start);
+  document.getElementById('btn-again').addEventListener('click', start);
+  document.addEventListener('keydown', function(e){
+    if(e.key==='Enter' && (!ovStart.hidden || !ovOver.hidden)) start();
+  });
+
+  // 待機中の煤を静かに描いておく
+  ctx.fillStyle='#04121e'; ctx.fillRect(0,0,W,H);
+  drawSusu(W/2, H-120, 30, false);
+})();
+</script>
+
+<script>
+(function(){
+  var ITEMS=[
+    {no:'JM-001', title:'Shape & Depiction', img:'../assets/art1.jpg', alt:'虹色の瞳を持つ猫の顔の作品'},
+    {no:'JM-002', title:'無題（王冠の猫）', img:'../assets/art2.jpg', alt:'王冠をかぶった猫の顔の作品'},
+    {no:'JM-003', title:'ジャンク品', img:'../assets/art3.jpg', alt:'スピーカーに溶けていく白髪の少年の作品'},
+    {no:'JM-004', title:'侵食と漏洩', img:'../assets/art4.jpg', alt:'虹色の渦に溶けていく白髪の少年の作品'}
+  ];
+  var KEY='museum-gacha-collection';
+  var col={};
+  try{ col=JSON.parse(localStorage.getItem(KEY)||'{}')||{}; }catch(e){ col={}; }
+  var machine=document.getElementById('gmachine');
+  var spinBtn=document.getElementById('gspin');
+  var result=document.getElementById('gresult');
+  var gimg=document.getElementById('gimg');
+  var gno=document.getElementById('gno');
+  var gtitle=document.getElementById('gtitle');
+  var gnew=document.getElementById('gnew');
+  var gdup=document.getElementById('gdup');
+  var gcount=document.getElementById('gcount');
+  var gcol=document.getElementById('gcollection');
+  var spinning=false;
+
+  function owned(){ return ITEMS.filter(function(it){ return (col[it.no]||0)>0; }).length; }
+  function render(){
+    gcol.innerHTML='';
+    ITEMS.forEach(function(it){
+      var n=col[it.no]||0;
+      var cell=document.createElement('div');
+      cell.className='cell'+(n>0?'':' locked');
+      var im=document.createElement('img');
+      im.src=it.img; im.alt=n>0?it.alt:'未収蔵';
+      cell.appendChild(im);
+      var no=document.createElement('p'); no.className='c-no'; no.textContent=it.no;
+      cell.appendChild(no);
+      if(n>1){ var x=document.createElement('p'); x.className='c-x'; x.textContent='×'+n; cell.appendChild(x); }
+      gcol.appendChild(cell);
+    });
+    gcount.textContent='収蔵 '+owned()+' / '+ITEMS.length+' 種';
+  }
+  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(col)); }catch(e){} }
+
+  spinBtn.addEventListener('click', function(){
+    if(spinning) return;
+    spinning=true;
+    spinBtn.disabled=true;
+    result.hidden=true;
+    machine.classList.remove('spin');
+    void machine.offsetWidth;
+    machine.classList.add('spin');
+    setTimeout(function(){
+      var it=ITEMS[Math.floor(Math.random()*ITEMS.length)];
+      var isNew=!col[it.no];
+      col[it.no]=(col[it.no]||0)+1;
+      save();
+      gimg.src=it.img; gimg.alt=it.alt;
+      gno.textContent=it.no;
+      gtitle.textContent=it.title;
+      gnew.hidden=!isNew;
+      gdup.hidden=isNew;
+      if(!isNew) gdup.textContent='また出た（×'+col[it.no]+'）';
+      result.hidden=false;
+      render();
+      spinning=false;
+      spinBtn.disabled=false;
+    }, 760);
+  });
+  render();
+})();
+</script>
+</body>
+</html>
